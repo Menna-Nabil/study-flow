@@ -158,18 +158,6 @@ campus-flow/
 
 ---
 
-## Team Responsibilities (5 Members)
-
-| Member | Ownership Area | Key Files / Folders |
-| :--- | :--- | :--- |
-| **Member 1** | **App Shell, Routing & Profile** | `src/App.jsx`, `src/layouts/`, `src/pages/ProfileSettings.jsx`, `src/context/AppContext.jsx`, `src/styles/` |
-| **Member 2** | **Dashboard & Progress Analytics** | `src/pages/Dashboard.jsx`, summary widgets, upcoming deadlines overview & progress indicators |
-| **Member 3** | **Courses Management** | `src/pages/CoursesList.jsx`, `src/pages/CourseDetails.jsx`, `src/context/CoursesContext.jsx`, `src/api/coursesApi.js` |
-| **Member 4** | **Tasks & Deadlines** | `src/pages/TasksList.jsx`, `src/pages/TaskDetails.jsx`, `src/context/TasksContext.jsx`, `src/api/tasksApi.js` |
-| **Member 5** | **Shared UI, API Core & Helpers** | `src/api/axiosClient.js`, `src/components/common/`, `src/hooks/`, `src/utils/` |
-
----
-
 ## Git Workflow
 
 - **Remote Repository:** `https://github.com/Menna-Nabil/study-flow.git`
