@@ -10,7 +10,7 @@
 - **Routing:** `react-router-dom` (v7)
 - **HTTP Client:** `axios`
 - **Linting:** `oxlint`
-- **Styling:** Modular CSS with CSS Custom Properties (`src/styles/variables.css`, `src/styles/global.css`)
+- **Styling:** Modular CSS with Light & Dark Theme CSS Custom Properties (`src/styles/variables.css`, `src/styles/global.css`)
 
 ---
 
@@ -64,12 +64,12 @@ All routes are configured in `src/App.jsx` using `BrowserRouter` and wrapped ins
 
 | Route Path | Constant | Page Component | Description |
 | :--- | :--- | :--- | :--- |
-| `/` | `ROUTES.DASHBOARD` | `Dashboard` | Main overview of courses, upcoming deadlines, and progress |
-| `/courses` | `ROUTES.COURSES` | `CoursesList` | List of enrolled courses for the current semester |
-| `/courses/:courseId` | `ROUTES.COURSE_DETAILS` | `CourseDetails` | Detailed view for a specific course (syllabus, schedule, linked tasks) |
-| `/tasks` | `ROUTES.TASKS` | `TasksList` | List of academic tasks, assignments, and exams |
-| `/tasks/:taskId` | `ROUTES.TASK_DETAILS` | `TaskDetails` | Detailed view for a single task (priority, deadline, checklist) |
-| `/profile` | `ROUTES.PROFILE` | `ProfileSettings` | Student profile, semester info, and app preferences |
+| `/` | `ROUTES.DASHBOARD` | `Dashboard` | KPI cards, upcoming deadlines, task overview donut chart, and recently updated tasks |
+| `/courses` | `ROUTES.COURSES` | `CoursesList` | Searchable grid of enrolled courses with color accents and quick actions |
+| `/courses/:courseId` | `ROUTES.COURSE_DETAILS` | `CourseDetails` | Course hero card, instructor info, description, and linked course tasks |
+| `/tasks` | `ROUTES.TASKS` | `TasksList` | Filterable & sortable tasks table (status, priority, course, due date) |
+| `/tasks/:taskId` | `ROUTES.TASK_DETAILS` | `TaskDetails` | Task detail view with submission note, interactive subtasks, notes, and inline sidebar controls |
+| `/profile` | `ROUTES.PROFILE` | `ProfileSettings` | Student profile form, dark mode & view preferences, and notification toggles |
 | `*` | — | `NotFound` | Fallback 404 page with a link back to Dashboard |
 
 ---
@@ -95,33 +95,68 @@ campus-flow/
     │
     ├── api/                          # Axios client & API service layer
     │   ├── axiosClient.js            # Configured Axios instance (baseURL, timeout, interceptors)
-    │   ├── coursesApi.js             # Courses CRUD API methods (getAll, getById, create, update, remove)
-    │   ├── tasksApi.js               # Tasks CRUD API methods (getAll, getById, create, update, remove)
+    │   ├── coursesApi.js             # Courses CRUD API methods
+    │   ├── tasksApi.js               # Tasks CRUD API methods
+    │   ├── profileApi.js             # Student profile & preferences API methods
+    │   ├── notificationsApi.js       # Notifications fetch & mark-as-read API methods
     │   └── index.js                  # Barrel export for API services
     │
-    ├── components/                   # Reusable UI components
-    │   └── common/                   # Shared app-wide UI & feedback components
-    │       ├── ConfirmModal.jsx      # Portal-based confirmation dialog (createPortal + useFocusRef + Escape key)
-    │       ├── LoadingState.jsx      # Reusable loading indicator state
-    │       ├── ErrorState.jsx        # Reusable error display with optional retry action
-    │       ├── EmptyState.jsx        # Reusable empty-list placeholder with optional CTA
-    │       └── index.js              # Barrel export for common components
+    ├── data/                         # Starter seed/mock data for UI development
+    │   └── mockData.js               # Seeded courses, tasks, subtasks, and notifications
+    │
+    ├── components/                   # Reusable & feature UI components
+    │   ├── common/                   # Shared app-wide UI & feedback components
+    │   │   ├── Modal.jsx             # Generic Portal modal shell (createPortal + Escape + focus)
+    │   │   ├── ConfirmModal.jsx      # Portal-based confirmation dialog
+    │   │   ├── Badge.jsx             # Status, priority, and course code pill badge
+    │   │   ├── ProgressBar.jsx       # Horizontal progress bar (Sidebar & subtasks)
+    │   │   ├── SkeletonLoader.jsx    # Loading skeleton placeholder
+    │   │   ├── LoadingState.jsx      # Reusable loading indicator state
+    │   │   ├── ErrorState.jsx        # Reusable error display with optional retry action
+    │   │   ├── EmptyState.jsx        # Reusable empty-list placeholder with optional CTA
+    │   │   └── index.js              # Barrel export for common components
+    │   ├── header/                   # Top header interactive widgets
+    │   │   ├── GlobalSearch.jsx      # Live global search bar & results dropdown
+    │   │   ├── NotificationsPopover.jsx # Notifications bell + recent updates popover
+    │   │   └── index.js
+    │   ├── modals/                   # App-wide creation & editing modals
+    │   │   ├── QuickAddModal.jsx     # Quick Add choice modal (New task / New course)
+    │   │   ├── CourseFormModal.jsx   # Create / Edit course modal with 5-color swatch picker
+    │   │   ├── TaskFormModal.jsx     # Create / Edit task modal
+    │   │   └── index.js
+    │   ├── dashboard/                # Dashboard page widgets
+    │   │   ├── StatCard.jsx          # KPI metric card
+    │   │   ├── UpcomingDeadlines.jsx # Upcoming deadlines list card
+    │   │   ├── TaskOverviewChart.jsx # 3-segment task overview chart placeholder
+    │   │   ├── RecentTasksRow.jsx    # Recently updated tasks row
+    │   │   └── index.js
+    │   ├── courses/                  # Courses page components
+    │   │   ├── CourseCard.jsx        # Course card with color bar & quick actions
+    │   │   └── index.js
+    │   └── tasks/                    # Tasks page components
+    │       ├── TaskFiltersBar.jsx    # Search, status, priority, course & sort toolbar
+    │       ├── TasksTable.jsx        # Interactive tasks table
+    │       ├── SubtaskList.jsx       # Interactive subtask checklist for TaskDetails
+    │       └── index.js
     │
     ├── context/                      # Global state management (React Context API)
-    │   ├── AppContext.jsx            # Global student profile & app-level state (AppProvider, useAppContext)
-    │   ├── CoursesContext.jsx        # Courses state & placeholders (CoursesProvider, useCoursesContext)
-    │   ├── TasksContext.jsx          # Tasks state & placeholders (TasksProvider, useTasksContext)
+    │   ├── AppContext.jsx            # Student profile, dark/light theme, preferences & mobile drawer
+    │   ├── NotificationsContext.jsx  # Notifications list, unread count & mark-as-read actions
+    │   ├── CoursesContext.jsx        # Courses state & placeholders
+    │   ├── TasksContext.jsx          # Tasks state & placeholders
     │   └── index.js                  # Barrel export for all providers & hooks
     │
     ├── hooks/                        # Custom React hooks
-    │   ├── useFocusRef.js            # Reusable useRef focus helper (auto-focuses element on condition/mount)
+    │   ├── useFocusRef.js            # Reusable useRef focus helper
     │   ├── useAsyncState.js          # Minimal async state helper (data, loading, error, reset)
+    │   ├── useDebounce.js            # Debounce hook for search inputs
+    │   ├── useClickOutside.js        # Outside-click hook for dropdowns & popovers
     │   └── index.js                  # Barrel export for hooks
     │
     ├── layouts/                      # Shared page shell & navigation
-    │   ├── MainLayout.jsx            # Main layout shell combining Sidebar, Header, and <Outlet />
-    │   ├── Sidebar.jsx               # Left navigation bar using React Router <NavLink>
-    │   ├── Header.jsx                # Top bar displaying current semester and student name
+    │   ├── MainLayout.jsx            # Shell combining Sidebar, Header, <Outlet />, and Quick Add modals
+    │   ├── Sidebar.jsx               # Left navigation, semester progress widget & profile footer
+    │   ├── Header.jsx                # Top bar with GlobalSearch, Quick Add, Dark Mode & Notifications
     │   └── index.js                  # Barrel export for layout components
     │
     ├── pages/                        # Route-level view components
@@ -135,12 +170,12 @@ campus-flow/
     │   └── index.js                  # Barrel export for all pages
     │
     ├── styles/                       # Global stylesheets & design tokens
-    │   ├── variables.css             # CSS custom properties (colors, spacing, radii, shadows, fonts)
-    │   └── global.css                # Base reset, layout shell, cards, buttons, states, and modal styles
+    │   ├── variables.css             # Light & Dark mode CSS custom properties (pink #DB2777 accent)
+    │   └── global.css                # Base reset, layout shell, cards, badges, tables, popovers & modals
     │
     └── utils/                        # Shared constants & helper utilities
-        ├── constants.js              # ROUTES, TASK_STATUS, and TASK_PRIORITY constants
-        ├── dateUtils.js              # formatDate() and getDaysUntil() deadline helpers
+        ├── constants.js              # ROUTES, TASK_STATUS, TASK_PRIORITY, SORT_OPTIONS, COURSE_COLORS
+        ├── dateUtils.js              # formatDate(), getDaysUntil(), and formatRelativeTime()
         └── index.js                  # Barrel export for utilities
 ```
 
@@ -150,11 +185,11 @@ campus-flow/
 
 - **API Layer (`src/api/`):**
   - `axiosClient` reads `VITE_API_BASE_URL`, sets a 10s timeout, unwraps `response.data`, and normalizes network errors.
-  - `coursesApi` and `tasksApi` expose clean REST methods (`getAll`, `getById`, `create`, `update`, `remove`) ready to connect to any backend.
+  - `coursesApi`, `tasksApi`, `profileApi`, and `notificationsApi` expose clean REST methods ready to connect to any backend.
 - **Portals & Focus Management:**
-  - `ConfirmModal` renders into `#modal-root` (falling back to `document.body`) via `createPortal`, supports `Escape` key dismissal, and uses `useFocusRef` to automatically focus the cancel button when opened.
+  - `Modal` and `ConfirmModal` render into `#modal-root` (falling back to `document.body`) via `createPortal`, support `Escape` key dismissal, and use `useFocusRef` to manage focus when opened.
 - **Consistent Feedback States:**
-  - `LoadingState`, `ErrorState`, and `EmptyState` provide uniform UI feedback across all pages.
+  - `LoadingState`, `ErrorState`, `EmptyState`, and `SkeletonLoader` provide uniform UI feedback across all pages.
 
 ---
 
