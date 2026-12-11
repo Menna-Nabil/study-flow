@@ -40,7 +40,7 @@
    ```bash
    cp .env.example .env
    ```
-   Update `VITE_API_BASE_URL` in `.env` to match your mock API URL (`[https://mockapi.io/clone/6b1b516c11ecea21e8b6f147]`).
+   Update `VITE_API_BASE_URL` in `.env` to match your mock API URL (`[(https://6b1b516c11ecea21e8b6f146.mockapi.io/Tasks),(https://6b1b516c11ecea21e8b6f146.mockapi.io/Courses),(https://6b1c0ffb11ecea21e8b7dabf.mockapi.io/profile),(https://6b1c0ffb11ecea21e8b7dabf.mockapi.io/notifications)]`).
 
 4. **Start the development server:**
    ```bash
