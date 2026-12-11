@@ -1,8 +1,14 @@
 import axiosClient from './axiosClient';
 
+const USER_BASE =
+  import.meta.env.VITE_USER_API_BASE_URL ||
+  'https://6b1c0ffb11ecea21e8b7dabf.mockapi.io';
+
 export const notificationsApi = {
-  getAll: () => axiosClient.get('/notifications'),
+  getAll: () => axiosClient.get(`${USER_BASE}/notifications`),
   markAsRead: (notificationId) =>
-    axiosClient.patch(`/notifications/${notificationId}/read`),
-  markAllAsRead: () => axiosClient.patch('/notifications/read-all'),
+    axiosClient.put(`${USER_BASE}/notifications/${notificationId}`, {
+      read: true,
+    }),
+  create: (payload) => axiosClient.post(`${USER_BASE}/notifications`, payload),
 };
