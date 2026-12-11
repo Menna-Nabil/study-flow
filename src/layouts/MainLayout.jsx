@@ -15,6 +15,16 @@ export function MainLayout() {
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [courseModalOpen, setCourseModalOpen] = useState(false);
 
+  const handleOpenNewTask = () => {
+    setQuickAddOpen(false);
+    setTaskModalOpen(true);
+  };
+
+  const handleOpenNewCourse = () => {
+    setQuickAddOpen(false);
+    setCourseModalOpen(true);
+  };
+
   return (
     <div className="app-shell">
       <Sidebar />
@@ -30,8 +40,8 @@ export function MainLayout() {
       <QuickAddModal
         isOpen={quickAddOpen}
         onClose={() => setQuickAddOpen(false)}
-        onSelectNewTask={() => setTaskModalOpen(true)}
-        onSelectNewCourse={() => setCourseModalOpen(true)}
+        onSelectNewTask={handleOpenNewTask}
+        onSelectNewCourse={handleOpenNewCourse}
       />
       <TaskFormModal
         isOpen={taskModalOpen}

@@ -1,8 +1,11 @@
 :root {
   /* Brand & Accent (Figma Campus Flow Pink Palette) */
   --color-primary: #db2777;
+  --color-primary-accent: #ec4899;
   --color-primary-hover: #be185d;
   --color-primary-soft: #fdf2f8;
+  --color-primary-border-soft: #f2d5e4;
+  --color-primary-ring: rgba(236, 72, 153, 0.16);
   --color-danger: #e11d48;
   --color-danger-hover: #be123c;
   --color-warning: #d97706;
@@ -28,16 +31,78 @@
 
   /* Typography */
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  color-scheme: light;
 }
 
 [data-theme='dark'] {
-  --color-bg: #140f13;
-  --color-surface: #1e171c;
-  --color-surface-muted: #2a2027;
-  --color-border: #362932;
-  --color-text: #f9f5f7;
-  --color-text-muted: #b5a3ae;
-  --color-primary-soft: rgba(219, 39, 119, 0.16);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --color-bg: #22192A;
+  --color-surface: #22192A;
+  --color-surface-muted: #492940;
+  --color-border: #492940;
+  --color-text: #faf5f8;
+  --color-text-muted: #d5bfd0;
+
+  --color-primary: #F472B6;
+  --color-primary-accent: #F472B6;
+  --color-primary-hover: #ec4899;
+  --color-primary-soft: rgba(244, 114, 182, 0.15);
+  --color-primary-border-soft: rgba(244, 114, 182, 0.38);
+  --color-primary-ring: rgba(244, 114, 182, 0.25);
+
+  --shadow-sm: 0 1px 2px rgba(34, 25, 42, 0.45);
+  --shadow-md: 0 10px 28px rgba(34, 25, 42, 0.65);
+
+  color-scheme: dark;
+}
+/* =========================================
+   Global Scrollbar Styling (Light & Dark)
+   ========================================= */
+
+:root {
+  --cf-scroll-track: #fcf1f8;
+  --cf-scroll-thumb: linear-gradient(180deg, #f472b6 0%, #e11d74 100%);
+  --cf-scroll-thumb-solid: #e11d74;
+  --cf-scroll-thumb-hover: #be185d;
+  --cf-scroll-border: #f1dfdb;
+}
+
+[data-theme='dark'] {
+  --cf-scroll-track: #22192a;
+  --cf-scroll-thumb: linear-gradient(180deg, #f472b6 0%, #c084fc 100%);
+  --cf-scroll-thumb-solid: #f472b6;
+  --cf-scroll-thumb-hover: #fbcfe8;
+  --cf-scroll-border: #492940;
+}
+
+/* Firefox & Modern Browsers */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cf-scroll-thumb-solid) var(--cf-scroll-track);
+}
+
+/* Chrome, Edge, Safari, Opera */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--cf-scroll-track);
+  border-left: 1px solid var(--cf-scroll-border);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--cf-scroll-thumb);
+  border-radius: 999px;
+  border: 2px solid var(--cf-scroll-track);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--cf-scroll-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--cf-scroll-track);
 }
