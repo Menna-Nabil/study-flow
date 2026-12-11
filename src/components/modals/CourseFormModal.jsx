@@ -1,15 +1,14 @@
-import { useState } from 'react';
 import { Modal } from '../common';
-import { COURSE_COLORS } from '../../utils';
 
 /**
- * Create / Edit Course modal stub with 5-color swatch picker.
+ * Create / Edit Course modal stub.
  */
-export function CourseFormModal({ isOpen, initialCourse = null, onClose, onSubmit }) {
-  
+export function CourseFormModal({ isOpen, initialCourse = null, onClose }) {
   return (
-    <Modal>
-      
-    </Modal>
+    <Modal
+      isOpen={isOpen}
+      title={initialCourse ? 'Edit course' : 'Add new course'}
+      onClose={onClose}
+    />
   );
 }

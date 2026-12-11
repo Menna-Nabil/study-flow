@@ -1,14 +1,8 @@
 import { Modal } from '../common';
 
 /**
- * Quick Add choice modal ("What would you like to create?").
+ * Quick Add choice modal stub.
  */
-export function QuickAddModal({
-
-}) {
-  return (
-    <Modal>
-      
-    </Modal>
-  );
+export function QuickAddModal({ isOpen, onClose }) {
+  return <Modal isOpen={isOpen} title="Quick add" onClose={onClose} />;
 }

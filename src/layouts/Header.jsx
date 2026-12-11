@@ -1,14 +1,21 @@
-import { Link } from 'react-router-dom';
-import { GlobalSearch, NotificationsPopover } from '../components/header';
 import { useAppContext } from '../context';
-import { ROUTES } from '../utils';
 
-export function Header({ onQuickAdd }) {
-  const { student, theme, toggleTheme, setMobileSidebarOpen } = useAppContext();
+export function Header() {
+  const { setMobileSidebarOpen } = useAppContext();
 
   return (
     <header className="app-header">
-      
+      <div className="header-left">
+        <button
+          type="button"
+          className="btn btn-secondary mobile-only"
+          aria-label="Open navigation menu"
+          onClick={() => setMobileSidebarOpen(true)}
+        >
+          ☰
+        </button>
+        <span className="page-subtitle">Header</span>
+      </div>
     </header>
   );
 }
