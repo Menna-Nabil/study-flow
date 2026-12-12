@@ -1,0 +1,528 @@
+/* Scoped styles for TasksList, TaskFiltersBar, and TasksTable */
+
+.cf-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cf-tasks-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.cf-tasks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.1rem;
+}
+
+.cf-tasks-header__title {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  line-height: 1.2;
+}
+
+.cf-tasks-header__subtitle {
+  margin: 0.3rem 0 0;
+  font-size: 0.92rem;
+  color: var(--color-text-muted);
+}
+
+.cf-tasks-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.62rem 1.15rem;
+  border-radius: 11px;
+  border: none;
+  background: linear-gradient(135deg, var(--color-primary-accent) 0%, var(--color-primary) 100%);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 6px 16px var(--color-primary-ring);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.cf-tasks-create-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow: 0 10px 22px var(--color-primary-ring);
+}
+
+.cf-tasks-create-btn:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Filter Bar */
+.cf-tasks-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.cf-tasks-search {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 200px;
+}
+
+.cf-tasks-search__icon {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.cf-tasks-search__input {
+  width: 100%;
+  height: 40px;
+  padding: 0.5rem 2.1rem 0.5rem 2.35rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.88rem;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.cf-tasks-search__input:hover {
+  border-color: var(--color-primary-border-soft);
+}
+
+.cf-tasks-search__input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 3px var(--color-primary-ring);
+}
+
+.cf-tasks-search__clear {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cf-tasks-search__clear:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.cf-tasks-filters__controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.cf-filter-select {
+  position: relative;
+}
+
+.cf-filter-select__trigger {
+  height: 40px;
+  min-width: 128px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.86rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cf-filter-select__trigger:hover {
+  border-color: var(--color-primary-accent);
+  background: var(--color-primary-soft);
+}
+
+.cf-filter-select__trigger.is-open,
+.cf-filter-select__trigger:focus-visible {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-ring);
+}
+
+.cf-filter-select__chevron {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+  transition: transform 0.18s ease, color 0.16s ease;
+}
+
+.cf-filter-select__trigger.is-open .cf-filter-select__chevron {
+  transform: rotate(180deg);
+  color: var(--color-primary);
+}
+
+.cf-filter-select__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 240px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border-radius: 12px;
+  border: 1px solid var(--color-primary-border-soft);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  z-index: 600;
+}
+
+.cf-filter-select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.cf-filter-select__option:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.cf-filter-select__option.is-selected {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* Tasks Table Card */
+.cf-tasks-table-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.cf-tasks-table-scroll {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.cf-tasks-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.cf-tasks-table thead th {
+  padding: 0.85rem 1rem;
+  background: var(--color-primary-soft);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.cf-tasks-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.cf-tasks-table tbody tr:hover {
+  background: rgba(253, 242, 248, 0.55);
+}
+
+.cf-tasks-table tbody td {
+  padding: 0.95rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+  font-size: 0.9rem;
+}
+
+.cf-tasks-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cf-tasks-check-col {
+  width: 48px;
+  text-align: center;
+}
+
+.cf-tasks-actions-col {
+  width: 96px;
+  text-align: right;
+}
+
+/* Custom Checkbox */
+.cf-task-checkbox {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.cf-task-checkbox:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-ring);
+}
+
+.cf-task-checkbox.is-checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.cf-task-checkbox:active {
+  transform: scale(0.92);
+}
+
+/* Task Title Cell */
+.cf-task-title-link {
+  display: inline-block;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.4;
+  transition: color 0.15s ease;
+}
+
+.cf-task-title-link:hover {
+  color: var(--color-primary);
+}
+
+.cf-task-title-link.is-done {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+/* Course Pill */
+.cf-task-course-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Due Date Cell */
+.cf-task-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Status Pill */
+.cf-task-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cf-task-status-pill__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.cf-task-status-pill--todo {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.cf-task-status-pill--todo .cf-task-status-pill__dot {
+  background: var(--color-text-muted);
+}
+
+.cf-task-status-pill--in_progress {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.cf-task-status-pill--in_progress .cf-task-status-pill__dot {
+  background: var(--color-primary);
+}
+
+.cf-task-status-pill--completed {
+  background: #dcfce7;
+  color: var(--color-success);
+}
+
+.cf-task-status-pill--completed .cf-task-status-pill__dot {
+  background: var(--color-success);
+}
+
+/* Row Action Buttons */
+.cf-task-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.cf-task-action-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cf-task-action-btn:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.cf-task-action-btn--danger:hover {
+  background: #ffe4e6;
+  color: var(--color-danger);
+}
+
+/* Error Banner */
+.cf-tasks-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: var(--color-danger);
+  font-size: 0.86rem;
+}
+
+/* Dark Mode Overrides */
+[data-theme='dark'] .cf-tasks-table thead th {
+  background: rgba(244, 114, 182, 0.1);
+}
+
+[data-theme='dark'] .cf-tasks-table tbody tr:hover {
+  background: rgba(244, 114, 182, 0.08);
+}
+
+[data-theme='dark'] .cf-task-status-pill--completed {
+  background: rgba(22, 163, 74, 0.2);
+  color: #86efac;
+}
+
+[data-theme='dark'] .cf-task-status-pill--completed .cf-task-status-pill__dot {
+  background: #86efac;
+}
+
+[data-theme='dark'] .cf-task-action-btn--danger:hover {
+  background: rgba(225, 29, 72, 0.2);
+  color: #fda4af;
+}
+
+[data-theme='dark'] .cf-tasks-banner {
+  border-color: rgba(225, 29, 72, 0.45);
+  background: rgba(225, 29, 72, 0.14);
+  color: #fda4af;
+}
+
+@media (max-width: 1024px) {
+  .cf-filter-select__trigger {
+    min-width: 108px;
+    padding: 0 0.7rem;
+  }
+
+  .cf-tasks-table thead th,
+  .cf-tasks-table tbody td {
+    padding: 0.8rem 0.7rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .cf-tasks-filters {
+    padding: 0.75rem;
+  }
+
+  .cf-tasks-search {
+    flex: 1 1 100%;
+  }
+
+  .cf-tasks-filters__controls {
+    width: 100%;
+  }
+
+  .cf-filter-select {
+    flex: 1 1 calc(50% - 0.3rem);
+  }
+
+  .cf-filter-select__trigger {
+    width: 100%;
+    min-width: 0;
+  }
+}
