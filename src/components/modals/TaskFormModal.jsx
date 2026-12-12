@@ -34,6 +34,7 @@ const getInitialFormState = (task, normalizedCourses) => ({
 
 function PinkSelect({ id, value, options, onChange, ariaLabel }) {
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState({});
   const wrapperRef = useRef(null);
 
   const normalizedOptions = options.map((opt) =>
@@ -42,8 +43,27 @@ function PinkSelect({ id, value, options, onChange, ariaLabel }) {
   const selectedOption =
     normalizedOptions.find((opt) => opt.value === value) ?? normalizedOptions[0];
 
+  const updateMenuPosition = () => {
+    if (!wrapperRef.current) return;
+    const rect = wrapperRef.current.getBoundingClientRect();
+    const menuHeight = Math.min(normalizedOptions.length * 42 + 12, 210);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUpward = spaceBelow < menuHeight + 12 && rect.top > menuHeight + 12;
+
+    setMenuStyle({
+      position: 'fixed',
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      top: openUpward ? 'auto' : `${rect.bottom + 6}px`,
+      bottom: openUpward ? `${window.innerHeight - rect.top + 6}px` : 'auto',
+      zIndex: 2000,
+    });
+  };
+
   useEffect(() => {
     if (!open) return;
+
+    updateMenuPosition();
 
     const handleOutsideClick = (event) => {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
@@ -57,13 +77,22 @@ function PinkSelect({ id, value, options, onChange, ariaLabel }) {
       }
     };
 
+    const handleReposition = () => {
+      updateMenuPosition();
+    };
+
     document.addEventListener('mousedown', handleOutsideClick);
     document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleReposition);
+    window.addEventListener('scroll', handleReposition, true);
+
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
       document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleReposition);
+      window.removeEventListener('scroll', handleReposition, true);
     };
-  }, [open]);
+  }, [open, normalizedOptions.length]);
 
   return (
     <div ref={wrapperRef} className="cf-select-wrap">
@@ -86,7 +115,7 @@ function PinkSelect({ id, value, options, onChange, ariaLabel }) {
       </button>
 
       {open ? (
-        <ul role="listbox" className="cf-select-menu">
+        <ul role="listbox" className="cf-select-menu" style={menuStyle}>
           {normalizedOptions.map((option) => {
             const isSelected = option.value === selectedOption?.value;
             return (
@@ -353,11 +382,6 @@ export function TaskFormModal({
         }
 
         .cf-select-menu {
-          position: absolute;
-          top: calc(100% + 6px);
-          left: 0;
-          right: 0;
-          z-index: 50;
           margin: 0;
           padding: 6px;
           list-style: none;
