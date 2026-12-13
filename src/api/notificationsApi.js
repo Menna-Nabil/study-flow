@@ -8,6 +8,7 @@ export const notificationsApi = {
   getAll: () => axiosClient.get(`${USER_BASE}/notifications`),
   markAsRead: (notificationId) =>
     axiosClient.put(`${USER_BASE}/notifications/${notificationId}`, {
+      isRead: true,
       read: true,
     }),
   create: (payload) => axiosClient.post(`${USER_BASE}/notifications`, payload),
