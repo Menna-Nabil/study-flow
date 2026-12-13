@@ -6,25 +6,35 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { SEED_NOTIFICATIONS } from '../data/mockData';
-import { notificationsApi } from '../api'; // عدّلي المسار حسب مكان ملف notificationsApi
+import { notificationsApi } from '../api';
 
 const NotificationsContext = createContext(null);
 
+function normalizeNotification(item) {
+  const isRead =
+    typeof item?.isRead === 'boolean' ? item.isRead : Boolean(item?.read);
+  return {
+    ...item,
+    isRead,
+    read: isRead,
+  };
+}
+
 export function NotificationsProvider({ children }) {
-  const [notifications, setNotifications] = useState(SEED_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const response = await notificationsApi.getAll();
       const data = response?.data ?? response;
-      if (Array.isArray(data)) {
-        setNotifications(data);
-      }
-    } catch {
-      // نبقي على SEED_NOTIFICATIONS في حالة فشل الطلب
+      setNotifications(Array.isArray(data) ? data.map(normalizeNotification) : []);
+    } catch (err) {
+      setError(err?.message || 'Unable to load notifications');
+      setNotifications([]);
     } finally {
       setLoading(false);
     }
@@ -35,50 +45,62 @@ export function NotificationsProvider({ children }) {
   }, [fetchNotifications]);
 
   const unreadCount = useMemo(
-    () => notifications.filter((item) => !item.read).length,
+    () => notifications.filter((item) => !item.isRead).length,
     [notifications]
   );
 
   const markAsRead = useCallback(async (id) => {
-    setNotifications((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, read: true } : item))
-    );
+    let previous = [];
+    setNotifications((prev) => {
+      previous = prev;
+      return prev.map((item) =>
+        String(item.id) === String(id)
+          ? { ...item, isRead: true, read: true }
+          : item
+      );
+    });
 
     try {
       await notificationsApi.markAsRead(id);
     } catch {
-      // نبقي التحديث المحلي شغال
+      setNotifications(previous);
     }
   }, []);
 
   const markAllAsRead = useCallback(async () => {
-    setNotifications((prev) => {
-      const unreadItems = prev.filter((item) => !item.read);
+    const unreadItems = notifications.filter((item) => !item.isRead);
+    if (unreadItems.length === 0) return;
 
-      Promise.allSettled(
-        unreadItems.map((item) => notificationsApi.markAsRead(item.id))
-      );
+    const previous = notifications;
+    setNotifications((prev) =>
+      prev.map((item) => ({ ...item, isRead: true, read: true }))
+    );
 
-      return prev.map((item) => ({ ...item, read: true }));
-    });
-  }, []);
+    const results = await Promise.allSettled(
+      unreadItems.map((item) => notificationsApi.markAsRead(item.id))
+    );
+    if (results.every((r) => r.status === 'rejected')) {
+      setNotifications(previous);
+    }
+  }, [notifications]);
 
   const createNotification = useCallback(async (payload) => {
+    setError(null);
     try {
-      const response = await notificationsApi.create(payload);
-      const created = response?.data ?? response;
+      const response = await notificationsApi.create({
+        isRead: false,
+        read: false,
+        ...payload,
+      });
+      const created = normalizeNotification(response?.data ?? response);
       if (created) {
         setNotifications((prev) => [created, ...prev]);
       }
       return created;
-    } catch {
-      const fallbackItem = {
-        id: Date.now().toString(),
-        read: false,
-        ...payload,
-      };
-      setNotifications((prev) => [fallbackItem, ...prev]);
-      return fallbackItem;
+    } catch (err) {
+      const message = err?.message || 'Unable to create notification';
+      setError(message);
+      throw new Error(message);
     }
   }, []);
 
@@ -87,6 +109,7 @@ export function NotificationsProvider({ children }) {
       notifications,
       unreadCount,
       loading,
+      error,
       markAsRead,
       markAllAsRead,
       createNotification,
@@ -96,6 +119,7 @@ export function NotificationsProvider({ children }) {
       notifications,
       unreadCount,
       loading,
+      error,
       markAsRead,
       markAllAsRead,
       createNotification,

@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
+import { useNotificationsContext } from '../../context';
 import { useClickOutside } from '../../hooks';
-import { ROUTES } from '../../utils';
-
-const NOTIFICATIONS_API_URL =
-  'https://6b1c0ffb11ecea21e8b7dabf.mockapi.io/notifications';
+import { ROUTES, formatRelativeTime } from '../../utils';
 
 const styles = {
   anchor: {
@@ -28,15 +26,27 @@ const styles = {
     transition:
       'transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease',
   },
-  unreadDot: {
+  unreadBadge: {
     position: 'absolute',
-    top: '8px',
-    right: '9px',
-    width: '8px',
-    height: '8px',
+    top: '-4px',
+    right: '-4px',
+    minWidth: '18px',
+    height: '18px',
+    padding: '0 4px',
     borderRadius: '999px',
-    backgroundColor: 'var(--color-primary-accent)',
-    animation: 'bellDotPulse 2s infinite ease-in-out',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: 'linear-gradient(135deg, #ec4899 0%, #db2777 100%)',
+    color: '#ffffff',
+    fontSize: '10.5px',
+    fontWeight: 700,
+    lineHeight: 1,
+    fontVariantNumeric: 'tabular-nums',
+    letterSpacing: '-0.02em',
+    boxShadow: '0 0 0 2px var(--color-surface), 0 3px 8px rgba(219, 39, 119, 0.42)',
+    animation: 'bellDotPulse 2.2s infinite ease-in-out',
+    pointerEvents: 'none',
   },
   panel: {
     position: 'absolute',
@@ -90,11 +100,13 @@ const styles = {
     paddingRight: '4px',
   },
   rowDot: (isUnread) => ({
-    color: 'var(--color-primary-accent)',
-    fontSize: '16px',
-    lineHeight: 1.1,
+    width: '8px',
+    height: '8px',
+    borderRadius: '999px',
+    marginTop: '6px',
+    backgroundColor: '#db2777',
     flexShrink: 0,
-    opacity: isUnread ? 1 : 0.25,
+    opacity: isUnread ? 1 : 0.22,
     transition: 'opacity 0.2s ease',
   }),
   content: {
@@ -106,13 +118,19 @@ const styles = {
     flex: 1,
   },
   itemTitle: {
-    fontSize: '14px',
+    fontSize: '13.5px',
     fontWeight: 600,
     lineHeight: 1.35,
     textAlign: 'left',
   },
-  timeText: {
+  itemMessage: {
     fontSize: '12.5px',
+    lineHeight: 1.4,
+    textAlign: 'left',
+    color: 'var(--color-text-muted)',
+  },
+  timeText: {
+    fontSize: '11.5px',
     textAlign: 'left',
   },
 };
@@ -129,84 +147,33 @@ const getTaskDetailsPath = (item) => {
 
   if (!taskId) return null;
 
-  if (typeof ROUTES.TASK_DETAILS === 'function') {
-    return ROUTES.TASK_DETAILS(taskId);
-  }
-
   if (ROUTES.TASK_DETAILS) {
     return String(ROUTES.TASK_DETAILS)
       .replace(':taskId', taskId)
       .replace(':id', taskId);
   }
 
-  const baseTasksRoute = ROUTES.TASKS || '/tasks';
-  return `${baseTasksRoute}/${taskId}`;
+  return `${ROUTES.TASKS || '/tasks'}/${taskId}`;
 };
 
 export function NotificationsPopover() {
-  const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const {
+    notifications,
+    unreadCount,
+    loading,
+    markAsRead,
+    markAllAsRead,
+  } = useNotificationsContext();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
   const navigate = useNavigate();
 
   useClickOutside(containerRef, () => setIsOpen(false), isOpen);
 
-  const fetchNotifications = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await fetch(NOTIFICATIONS_API_URL);
-      if (!response.ok) throw new Error('Failed to load notifications');
-      const data = await response.json();
-      setNotifications(Array.isArray(data) ? data : []);
-    } catch {
-      setNotifications([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
-
-  const unreadCount = notifications.filter((item) => !item.read).length;
-
-  const markAsRead = async (id) => {
-    setNotifications((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, read: true } : item))
-    );
-    try {
-      await fetch(`${NOTIFICATIONS_API_URL}/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ read: true }),
-      });
-    } catch {
-      // نبقي التحديث المحلي شغال حتى لو الطلب فشل
-    }
-  };
-
-  const markAllAsRead = async () => {
-    const unreadItems = notifications.filter((item) => !item.read);
-    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
-    try {
-      await Promise.all(
-        unreadItems.map((item) =>
-          fetch(`${NOTIFICATIONS_API_URL}/${item.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ read: true }),
-          })
-        )
-      );
-    } catch {
-      // نبقي التحديث المحلي شغال
-    }
-  };
-
   const handleNotificationClick = async (item) => {
-    await markAsRead(item.id);
+    if (!item.isRead) {
+      await markAsRead(item.id);
+    }
     setIsOpen(false);
 
     const detailsPath = getTaskDetailsPath(item);
@@ -233,7 +200,7 @@ export function NotificationsPopover() {
             transform: scale(1);
           }
           50% {
-            transform: scale(1.25);
+            transform: scale(1.12);
           }
         }
         .notif-trigger:hover {
@@ -295,8 +262,6 @@ export function NotificationsPopover() {
         .notif-list .notif-row .notif-time {
           color: var(--color-text-muted) !important;
         }
-
-        /* Pink Scrollbar */
         .notif-list {
           scrollbar-width: thin;
           scrollbar-color: var(--color-primary-accent) var(--color-surface-muted);
@@ -321,12 +286,20 @@ export function NotificationsPopover() {
         type="button"
         className="notif-trigger"
         style={styles.triggerBtn}
-        aria-label="Notifications"
+        aria-label={
+          unreadCount > 0
+            ? `Notifications (${unreadCount} unread)`
+            : 'Notifications'
+        }
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
       >
         <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
-        {unreadCount > 0 && <span style={styles.unreadDot} aria-hidden="true" />}
+        {unreadCount > 0 && (
+          <span style={styles.unreadBadge} aria-hidden="true">
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
       </button>
 
       {isOpen && (
@@ -335,7 +308,9 @@ export function NotificationsPopover() {
             <div style={styles.titleGroup}>
               <strong>Notifications</strong>
               <p style={styles.subtitle}>
-                {notifications.length} recent updates
+                {unreadCount > 0
+                  ? `${unreadCount} unread of ${notifications.length}`
+                  : `${notifications.length} recent updates`}
               </p>
             </div>
             {unreadCount > 0 && (
@@ -357,7 +332,9 @@ export function NotificationsPopover() {
               <p style={styles.subtitle}>No notifications yet.</p>
             ) : (
               notifications.map((item) => {
-                const isUnread = !item.read;
+                const isUnread = !item.isRead;
+                const timeText =
+                  item.timeLabel || formatRelativeTime(item.createdAt);
                 return (
                   <button
                     key={item.id}
@@ -365,16 +342,19 @@ export function NotificationsPopover() {
                     className={`notif-row ${isUnread ? 'is-unread' : 'is-read'}`}
                     onClick={() => handleNotificationClick(item)}
                   >
-                    <span style={styles.rowDot(isUnread)} aria-hidden="true">
-                      •
-                    </span>
+                    <span style={styles.rowDot(isUnread)} aria-hidden="true" />
                     <div style={styles.content}>
                       <span className="notif-title" style={styles.itemTitle}>
                         {item.title || item.message}
                       </span>
-                      <small className="notif-time" style={styles.timeText}>
-                        {item.timeLabel || item.createdAt}
-                      </small>
+                      {item.title && item.message && (
+                        <span style={styles.itemMessage}>{item.message}</span>
+                      )}
+                      {timeText && (
+                        <small className="notif-time" style={styles.timeText}>
+                          {timeText}
+                        </small>
+                      )}
                     </div>
                   </button>
                 );
