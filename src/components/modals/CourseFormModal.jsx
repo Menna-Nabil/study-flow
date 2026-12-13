@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal } from '../common';
 import { useCoursesContext } from '../../context';
+import { useFocusRef } from '../../hooks';
 
 const COURSE_COLORS = [
   '#db2777',
@@ -127,14 +128,18 @@ export function CourseFormModal({
   const [form, setForm] = useState(() => getInitialCourseState(initialCourse));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const { ref: codeInputRef, focus: focusCodeInput } = useFocusRef(false);
 
   useEffect(() => {
     if (isOpen) {
       setForm(getInitialCourseState(initialCourse));
       setError('');
       setSubmitting(false);
+      const frame = requestAnimationFrame(() => focusCodeInput());
+      return () => cancelAnimationFrame(frame);
     }
-  }, [isOpen, initialCourse]);
+    return undefined;
+  }, [isOpen, initialCourse, focusCodeInput]);
 
   const handleChange = (field) => (e) => {
     const value = e.target.value;
@@ -247,6 +252,7 @@ export function CourseFormModal({
               Course code
             </label>
             <input
+              ref={codeInputRef}
               id="course-code-input"
               type="text"
               className="cf-course-control"

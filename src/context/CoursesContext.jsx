@@ -1,25 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-
-const COURSES_API_URL = 'https://6b1b516c11ecea21e8b6f146.mockapi.io/Courses';
-
-const SEED_COURSES = [
-  {
-    id: '1',
-    code: 'CS 301',
-    name: 'Data Structures & Algorithms',
-    instructor: 'Dr. Ahmed Hassan',
-    description: 'Core algorithms, complexity analysis, trees, and graph traversals.',
-    color: '#db2777',
-  },
-  {
-    id: '2',
-    code: 'HCI 310',
-    name: 'Human-Computer Interaction',
-    instructor: 'Dr. Mona Samir',
-    description: 'Interface prototyping, usability principles, and interactive workflows.',
-    color: '#a855f7',
-  },
-];
+import { coursesApi } from '../api';
+import { SEED_COURSES } from '../data/mockData';
 
 const CoursesContext = createContext(null);
 
@@ -32,11 +13,7 @@ export function CoursesProvider({ children }) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(COURSES_API_URL);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch courses (${response.status})`);
-      }
-      const data = await response.json();
+      const data = await coursesApi.getAll();
       setCourses(Array.isArray(data) ? data : SEED_COURSES);
     } catch (err) {
       setError(err?.message || 'Unable to load courses');
@@ -48,77 +25,57 @@ export function CoursesProvider({ children }) {
 
   const addCourse = useCallback(async (newCoursePayload) => {
     setError(null);
-    const optimisticCourse = {
-      id: String(Date.now()),
-      code: newCoursePayload.code ?? '',
-      name: newCoursePayload.name ?? '',
-      instructor: newCoursePayload.instructor ?? '',
-      description: newCoursePayload.description ?? '',
-      color: newCoursePayload.color ?? '#db2777',
-    };
-
     try {
-      const response = await fetch(COURSES_API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newCoursePayload),
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to create course (${response.status})`);
-      }
-      const created = await response.json();
+      const created = await coursesApi.create(newCoursePayload);
       setCourses((prev) => [created, ...prev]);
       return created;
     } catch (err) {
-      setError(err?.message || 'Unable to create course');
-      setCourses((prev) => [optimisticCourse, ...prev]);
-      return optimisticCourse;
+      const message = err?.message || 'Unable to create course';
+      setError(message);
+      throw new Error(message);
     }
   }, []);
 
   const updateCourse = useCallback(async (courseId, updates) => {
     setError(null);
-    setCourses((prev) =>
-      prev.map((item) =>
+    let previousCourses = [];
+    setCourses((prev) => {
+      previousCourses = prev;
+      return prev.map((item) =>
         String(item.id) === String(courseId) ? { ...item, ...updates } : item
-      )
-    );
+      );
+    });
 
     try {
-      const response = await fetch(`${COURSES_API_URL}/${courseId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates),
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to update course (${response.status})`);
-      }
-      const updated = await response.json();
+      const updated = await coursesApi.update(courseId, updates);
       setCourses((prev) =>
         prev.map((item) => (String(item.id) === String(courseId) ? updated : item))
       );
       return updated;
     } catch (err) {
-      setError(err?.message || 'Unable to update course');
-      return null;
+      setCourses(previousCourses);
+      const message = err?.message || 'Unable to update course';
+      setError(message);
+      throw new Error(message);
     }
   }, []);
 
   const deleteCourse = useCallback(async (courseId) => {
     setError(null);
-    setCourses((prev) => prev.filter((item) => String(item.id) !== String(courseId)));
+    let previousCourses = [];
+    setCourses((prev) => {
+      previousCourses = prev;
+      return prev.filter((item) => String(item.id) !== String(courseId));
+    });
 
     try {
-      const response = await fetch(`${COURSES_API_URL}/${courseId}`, {
-        method: 'DELETE',
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to delete course (${response.status})`);
-      }
+      await coursesApi.remove(courseId);
       return true;
     } catch (err) {
-      setError(err?.message || 'Unable to delete course');
-      return false;
+      setCourses(previousCourses);
+      const message = err?.message || 'Unable to delete course';
+      setError(message);
+      throw new Error(message);
     }
   }, []);
 
