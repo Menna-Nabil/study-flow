@@ -101,8 +101,6 @@ campus-flow/
     │   ├── notificationsApi.js       # Notifications fetch & mark-as-read API methods
     │   └── index.js                  # Barrel export for API services
     │
-    ├── data/                         # Starter seed/mock data for UI development
-    │   └── mockData.js               # Seeded courses, tasks, subtasks, and notifications
     │
     ├── components/                   # Reusable & feature UI components
     │   ├── common/                   # Shared app-wide UI & feedback components
