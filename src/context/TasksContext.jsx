@@ -1,31 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-
-const TASKS_API_URL = 'https://6b1b516c11ecea21e8b6f146.mockapi.io/Tasks';
-
-const SEED_TASKS = [
-  {
-    id: '1',
-    title: 'Design HCI Wireframes',
-    description: 'Finalize interactive flows and pink/magenta theme tokens.',
-    course: 'HCI 310',
-    dueDate: '2026-12-18',
-    priority: 'High',
-    status: 'In Progress',
-  },
-  {
-    id: '2',
-    title: 'Database Schema Review',
-    description: 'Verify foreign keys and query indexing for semester data.',
-    course: 'CS 301',
-    dueDate: '2026-12-20',
-    priority: 'Medium',
-    status: 'To Do',
-  },
-];
+import { tasksApi } from '../api';
+import { useNotificationsContext } from './NotificationsContext';
 
 const TasksContext = createContext(null);
 
+function isTaskCompleted(task) {
+  const status = String(task?.status || '').trim().toLowerCase();
+  return status === 'completed' || status === 'done' || task?.completed === true;
+}
+
 export function TasksProvider({ children }) {
+  const { createNotification } = useNotificationsContext();
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -34,94 +19,107 @@ export function TasksProvider({ children }) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(TASKS_API_URL);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch tasks (${response.status})`);
-      }
-      const data = await response.json();
-      setTasks(Array.isArray(data) ? data : SEED_TASKS);
+      const data = await tasksApi.getAll();
+      setTasks(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err?.message || 'Unable to load tasks');
-      setTasks((prev) => (prev.length > 0 ? prev : SEED_TASKS));
+      setTasks([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  const addTask = useCallback(async (newTaskPayload) => {
-    setError(null);
-    const optimisticTask = {
-      id: String(Date.now()),
-      title: newTaskPayload.title,
-      description: newTaskPayload.description ?? '',
-      course: newTaskPayload.course ?? 'CS 301',
-      dueDate: newTaskPayload.dueDate ?? '',
-      priority: newTaskPayload.priority ?? 'Medium',
-      status: newTaskPayload.status ?? 'To Do',
-    };
-
-    try {
-      const response = await fetch(TASKS_API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newTaskPayload),
-      });
-      if (!response.ok) {
-        throw new Error(`Failed to create task (${response.status})`);
+  const addTask = useCallback(
+    async (newTaskPayload) => {
+      setError(null);
+      try {
+        const created = await tasksApi.create(newTaskPayload);
+        setTasks((prev) => [created, ...prev]);
+        createNotification({
+          title: 'New Task Added',
+          message: `"${created?.title || newTaskPayload.title}" was added to your tasks.`,
+          taskId: created?.id,
+          createdAt: new Date().toISOString(),
+        }).catch(() => {});
+        return created;
+      } catch (err) {
+        const message = err?.message || 'Unable to create task';
+        setError(message);
+        throw new Error(message);
       }
-      const created = await response.json();
-      setTasks((prev) => [created, ...prev]);
-      return created;
-    } catch (err) {
-      setError(err?.message || 'Unable to create task');
-      setTasks((prev) => [optimisticTask, ...prev]);
-      return optimisticTask;
-    }
-  }, []);
+    },
+    [createNotification]
+  );
 
-  const updateTask = useCallback(async (taskId, updates) => {
-    setError(null);
-    setTasks((prev) =>
-      prev.map((item) => (String(item.id) === String(taskId) ? { ...item, ...updates } : item))
-    );
-
-    try {
-      const response = await fetch(`${TASKS_API_URL}/${taskId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates),
+  const updateTask = useCallback(
+    async (taskId, updates) => {
+      setError(null);
+      let previousTasks = [];
+      let previousTask = null;
+      setTasks((prev) => {
+        previousTasks = prev;
+        previousTask = prev.find((item) => String(item.id) === String(taskId)) || null;
+        return prev.map((item) =>
+          String(item.id) === String(taskId) ? { ...item, ...updates } : item
+        );
       });
-      if (!response.ok) {
-        throw new Error(`Failed to update task (${response.status})`);
+
+      try {
+        const updated = await tasksApi.update(taskId, updates);
+        setTasks((prev) =>
+          prev.map((item) => (String(item.id) === String(taskId) ? updated : item))
+        );
+
+        const wasDone = isTaskCompleted(previousTask);
+        const isNowDone = isTaskCompleted(updated);
+        if (!wasDone && isNowDone) {
+          createNotification({
+            title: 'Task Completed',
+            message: `"${updated?.title || previousTask?.title || 'Task'}" was marked as completed.`,
+            taskId: updated?.id ?? taskId,
+            createdAt: new Date().toISOString(),
+          }).catch(() => {});
+        }
+
+        return updated;
+      } catch (err) {
+        setTasks(previousTasks);
+        const message = err?.message || 'Unable to update task';
+        setError(message);
+        throw new Error(message);
       }
-      const updated = await response.json();
-      setTasks((prev) =>
-        prev.map((item) => (String(item.id) === String(taskId) ? updated : item))
-      );
-      return updated;
-    } catch (err) {
-      setError(err?.message || 'Unable to update task');
-      return null;
-    }
-  }, []);
+    },
+    [createNotification]
+  );
 
-  const deleteTask = useCallback(async (taskId) => {
-    setError(null);
-    setTasks((prev) => prev.filter((item) => String(item.id) !== String(taskId)));
-
-    try {
-      const response = await fetch(`${TASKS_API_URL}/${taskId}`, {
-        method: 'DELETE',
+  const deleteTask = useCallback(
+    async (taskId) => {
+      setError(null);
+      let previousTasks = [];
+      let deletedTask = null;
+      setTasks((prev) => {
+        previousTasks = prev;
+        deletedTask = prev.find((item) => String(item.id) === String(taskId)) || null;
+        return prev.filter((item) => String(item.id) !== String(taskId));
       });
-      if (!response.ok) {
-        throw new Error(`Failed to delete task (${response.status})`);
+
+      try {
+        await tasksApi.remove(taskId);
+        createNotification({
+          title: 'Task Deleted',
+          message: `"${deletedTask?.title || 'Task'}" was removed from your tasks.`,
+          createdAt: new Date().toISOString(),
+        }).catch(() => {});
+        return true;
+      } catch (err) {
+        setTasks(previousTasks);
+        const message = err?.message || 'Unable to delete task';
+        setError(message);
+        throw new Error(message);
       }
-      return true;
-    } catch (err) {
-      setError(err?.message || 'Unable to delete task');
-      return false;
-    }
-  }, []);
+    },
+    [createNotification]
+  );
 
   useEffect(() => {
     fetchTasks();

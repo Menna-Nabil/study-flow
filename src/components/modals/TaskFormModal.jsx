@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Modal } from '../common';
 import { useTasksContext } from '../../context';
+import { useFocusRef } from '../../hooks';
 
 const DEFAULT_COURSES = ['CS 301', 'CS 302', 'SE 305', 'HCI 310'];
 const PRIORITY_OPTIONS = ['Low', 'Medium', 'High'];
@@ -252,6 +253,7 @@ export function TaskFormModal({
   const [form, setForm] = useState(() =>
     getInitialFormState(initialTask, normalizedCourses)
   );
+  const { ref: titleInputRef } = useFocusRef(isOpen);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -451,6 +453,7 @@ export function TaskFormModal({
             Task title
           </label>
           <input
+            ref={titleInputRef}
             id="task-title-input"
             type="text"
             className="tf-control"

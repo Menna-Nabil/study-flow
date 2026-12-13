@@ -1,5 +1,6 @@
 export { Modal } from './Modal';
 export { ConfirmModal } from './ConfirmModal';
+export { SelectDropdown } from './SelectDropdown';
 export { LoadingState } from './LoadingState';
 export { ErrorState } from './ErrorState';
 export { EmptyState } from './EmptyState';

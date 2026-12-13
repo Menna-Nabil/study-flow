@@ -1,12 +1,15 @@
-
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../utils';
+import { SelectDropdown } from '../common';
+
+const STATUS_OPTIONS = ['To Do', 'In Progress', 'Completed'];
+const PRIORITY_OPTIONS = ['Low', 'Medium', 'High'];
 
 export function TaskDetailsSidebar({
   status,
   priority,
   course,
-  courseOptions,
+  courseOptions = [],
   task,
   editing,
   onStatusChange,
@@ -16,54 +19,45 @@ export function TaskDetailsSidebar({
   onEditToggle,
   onDelete,
 }) {
+  const normalizedCourseOptions = courseOptions.includes(course)
+    ? courseOptions
+    : [course, ...courseOptions].filter(Boolean);
+
   return (
     <aside className="task-details-sidebar card">
       <h3>Task details</h3>
 
       <div className="task-details-field">
         <label htmlFor="td-status">Status</label>
-
-        <select
+        <SelectDropdown
           id="td-status"
+          ariaLabel="Status"
           value={status}
-          onChange={(e) => onStatusChange(e.target.value)}
-        >
-          <option>To Do</option>
-          <option>In Progress</option>
-          <option>Completed</option>
-        </select>
+          options={STATUS_OPTIONS}
+          onChange={onStatusChange}
+        />
       </div>
 
       <div className="task-details-field">
         <label htmlFor="td-priority">Priority</label>
-
-        <select
+        <SelectDropdown
           id="td-priority"
+          ariaLabel="Priority"
           value={priority}
-          onChange={(e) => onPriorityChange(e.target.value)}
-        >
-          <option>Low</option>
-          <option>Medium</option>
-          <option>High</option>
-        </select>
+          options={PRIORITY_OPTIONS}
+          onChange={onPriorityChange}
+        />
       </div>
 
       <div className="task-details-field">
         <label htmlFor="td-course">Course</label>
-
-        <select
+        <SelectDropdown
           id="td-course"
+          ariaLabel="Course"
           value={course}
-          onChange={(e) => onCourseChange(e.target.value)}
-        >
-          {!courseOptions.includes(course) && (
-            <option>{course}</option>
-          )}
-
-          {courseOptions.map((code) => (
-            <option key={code}>{code}</option>
-          ))}
-        </select>
+          options={normalizedCourseOptions}
+          onChange={onCourseChange}
+        />
       </div>
 
       <div className="task-details-field">
