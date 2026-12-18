@@ -308,11 +308,8 @@ export function ProfileSettings() {
       ) : null}
 
       <div className="cf-profile-layout">
-        <aside className="cf-profile-aside">
-          <ProfileSummaryCard profile={profile} lastSyncedAt={lastSyncedAt} />
-        </aside>
-
-        <div className="cf-profile-main">
+        <div className="cf-profile-left">
+  <ProfileSummaryCard profile={profile} lastSyncedAt={lastSyncedAt}/>
           <SettingsSection
             id="personal-info"
             icon={<UserRound size={17} strokeWidth={1.9} />}
@@ -327,8 +324,10 @@ export function ProfileSettings() {
               onCancel={() => setFeedback(null)}
             />
           </SettingsSection>
+</div>
 
-          <AppearanceSection
+<div className="cf-profile-right">
+  <AppearanceSection
             theme={theme}
             onThemeChange={handleThemeChange}
             savingTheme={savingTheme}
