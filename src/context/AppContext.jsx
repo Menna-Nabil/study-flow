@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { profileApi } from '../api';
+import { normalizeProfile } from '../utils/profileUtils';
 import {
   readPreferences,
   writePreferences,
@@ -64,6 +66,28 @@ export function AppProvider({ children }) {
   useEffect(() => {
     writePreferences(preferences);
   }, [preferences]);
+
+  useEffect(() => {
+    let active = true;
+    profileApi
+      .getCurrentProfile()
+      .then((response) => {
+        if (!active) return;
+        const record = response?.data ?? response;
+        const normalized = normalizeProfile(record);
+        if (!normalized) return;
+        setStudent((prev) => ({ ...prev, ...normalized }));
+        if (normalized.theme && !themeLockedRef.current) {
+          setTheme(normalized.theme === 'dark' ? 'dark' : 'light');
+        }
+      })
+      .catch(() => {
+        // Keep default fallback student if initial profile fetch fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const normalizeTheme = (value) => (value === 'dark' ? 'dark' : 'light');
 
