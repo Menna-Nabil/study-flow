@@ -7,8 +7,8 @@ import { ROUTES } from '../utils';
 export function Header({ onQuickAdd }) {
   const { student, theme, toggleTheme, setMobileSidebarOpen } = useAppContext();
 
-  const avatarInitials =
-    student?.initials && student.initials !== 'AM' ? student.initials : 'MN';
+  const avatarInitials = student?.initials || 'CF';
+  const avatarTitle = student?.fullName || student?.name || 'Profile and Settings';
 
   return (
     <header className="app-header cf-header">
@@ -186,7 +186,8 @@ export function Header({ onQuickAdd }) {
         <Link
           to={ROUTES.PROFILE}
           className="avatar-circle"
-          aria-label="Profile and Settings"
+          title={avatarTitle}
+          aria-label={avatarTitle}
         >
           {avatarInitials}
         </Link>
