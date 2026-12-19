@@ -36,12 +36,8 @@ export function Sidebar() {
   const progressValue = totalTasks > 0 ? completedTasks : 0;
   const progressMax = totalTasks > 0 ? totalTasks : 1;
 
-  const displayName =
-    student?.fullName && student.fullName !== 'Alex Morgan'
-      ? student.fullName
-      : 'Menna Nabil';
-  const displayInitials =
-    student?.initials && student.initials !== 'AM' ? student.initials : 'MN';
+  const displayName = student?.fullName || student?.name || 'Student';
+  const displayInitials = student?.initials || 'CF';
   const displayMajor = student?.major || 'Computer Science';
 
   return (

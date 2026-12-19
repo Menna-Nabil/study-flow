@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { coursesApi } from '../api';
-import { SEED_COURSES } from '../data/mockData';
+import { useNotificationsContext } from './NotificationsContext';
 
 const CoursesContext = createContext(null);
 
 export function CoursesProvider({ children }) {
+  const { createNotification } = useNotificationsContext();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -14,27 +15,36 @@ export function CoursesProvider({ children }) {
     setError(null);
     try {
       const data = await coursesApi.getAll();
-      setCourses(Array.isArray(data) ? data : SEED_COURSES);
+      setCourses(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err?.message || 'Unable to load courses');
-      setCourses((prev) => (prev.length > 0 ? prev : SEED_COURSES));
+      setCourses([]);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  const addCourse = useCallback(async (newCoursePayload) => {
-    setError(null);
-    try {
-      const created = await coursesApi.create(newCoursePayload);
-      setCourses((prev) => [created, ...prev]);
-      return created;
-    } catch (err) {
-      const message = err?.message || 'Unable to create course';
-      setError(message);
-      throw new Error(message);
-    }
-  }, []);
+  const addCourse = useCallback(
+    async (newCoursePayload) => {
+      setError(null);
+      try {
+        const created = await coursesApi.create(newCoursePayload);
+        setCourses((prev) => [created, ...prev]);
+        const label = created?.name || created?.code || newCoursePayload.name || 'Course';
+        createNotification({
+          title: 'New Course Added',
+          message: `"${label}" was added to your courses.`,
+          createdAt: new Date().toISOString(),
+        }).catch(() => {});
+        return created;
+      } catch (err) {
+        const message = err?.message || 'Unable to create course';
+        setError(message);
+        throw new Error(message);
+      }
+    },
+    [createNotification]
+  );
 
   const updateCourse = useCallback(async (courseId, updates) => {
     setError(null);
@@ -60,24 +70,35 @@ export function CoursesProvider({ children }) {
     }
   }, []);
 
-  const deleteCourse = useCallback(async (courseId) => {
-    setError(null);
-    let previousCourses = [];
-    setCourses((prev) => {
-      previousCourses = prev;
-      return prev.filter((item) => String(item.id) !== String(courseId));
-    });
+  const deleteCourse = useCallback(
+    async (courseId) => {
+      setError(null);
+      let previousCourses = [];
+      let deletedCourse = null;
+      setCourses((prev) => {
+        previousCourses = prev;
+        deletedCourse = prev.find((item) => String(item.id) === String(courseId)) || null;
+        return prev.filter((item) => String(item.id) !== String(courseId));
+      });
 
-    try {
-      await coursesApi.remove(courseId);
-      return true;
-    } catch (err) {
-      setCourses(previousCourses);
-      const message = err?.message || 'Unable to delete course';
-      setError(message);
-      throw new Error(message);
-    }
-  }, []);
+      try {
+        await coursesApi.remove(courseId);
+        const label = deletedCourse?.name || deletedCourse?.code || 'Course';
+        createNotification({
+          title: 'Course Deleted',
+          message: `"${label}" was removed from your courses.`,
+          createdAt: new Date().toISOString(),
+        }).catch(() => {});
+        return true;
+      } catch (err) {
+        setCourses(previousCourses);
+        const message = err?.message || 'Unable to delete course';
+        setError(message);
+        throw new Error(message);
+      }
+    },
+    [createNotification]
+  );
 
   useEffect(() => {
     fetchCourses();

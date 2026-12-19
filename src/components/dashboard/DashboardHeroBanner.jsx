@@ -10,17 +10,24 @@ export function DashboardHeroBanner({
   onPlanWeek,
 }) {
   const { student } = useAppContext();
-  const firstName = student?.name?.split(' ')?.[0] || 'Menna';
+  const fullName = student?.fullName || student?.name || '';
+  const firstName = fullName.trim().split(/\s+/)[0] || 'Student';
   const [imgBroken, setImgBroken] = useState(false);
 
   const showImage = Boolean(heroImageSrc) && !imgBroken;
+
+  const todayLabel = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
 
   return (
     <section className="card cf-hero-banner" aria-label="Welcome overview">
       <div className="cf-hero-banner__content">
         <div className="cf-hero-pill">
           <span className="cf-hero-pill__dot" aria-hidden="true" />
-          <span>Monday, May 12 · Your week is on track</span>
+          <span>{todayLabel} · Your week is on track</span>
         </div>
 
         <h1 className="cf-hero-title">
