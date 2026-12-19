@@ -1,101 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Calendar,
-  CheckCircle2,
-  ChevronRight,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { Calendar, CheckCircle2, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { coursesApi } from '../api';
-import {
-  Badge,
-  ConfirmModal,
-  EmptyState,
-  ErrorState,
-  SkeletonLoader,
-} from '../components/common';
+import { Badge, ConfirmModal, EmptyState, ErrorState, SkeletonLoader } from '../components/common';
 import { CourseFormModal, TaskFormModal } from '../components/modals';
 import { useCoursesContext, useTasksContext } from '../context';
-import { ROUTES } from '../utils';
+import { ROUTES, formatDate, getDaysUntil } from '../utils';
 
 function getCourseBadgeStyle(color) {
   if (typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color.trim())) {
     const hex = color.trim();
-    return {
-      backgroundColor: `${hex}18`,
-      color: hex,
-    };
+    return { backgroundColor: `${hex}18`, color: hex };
   }
   return undefined;
 }
 
 function doesTaskBelongToCourse(task, course) {
-  if (!task || !course) return false;
-  if (
-    task.courseId !== undefined &&
-    task.courseId !== null &&
-    String(task.courseId) === String(course.id)
-  ) {
-    return true;
-  }
-
-  const courseCode = String(course.code || '').trim().toLowerCase();
-  const courseName = String(course.name || '').trim().toLowerCase();
-  const taskCourse = String(task.course || task.courseCode || '').trim().toLowerCase();
-
-  if (!taskCourse) return false;
-  return (
-    (courseCode && taskCourse === courseCode) ||
-    (courseName && taskCourse === courseName)
-  );
+  if (task?.courseId != null && String(task.courseId) === String(course.id)) return true;
+  const code = String(course.code || '').trim().toLowerCase();
+  const name = String(course.name || '').trim().toLowerCase();
+  const taskCourse = String(task?.course || task?.courseCode || '').trim().toLowerCase();
+  return Boolean(taskCourse && ((code && taskCourse === code) || (name && taskCourse === name)));
 }
 
-function parseTaskDate(dateInput) {
-  if (!dateInput) return null;
-  if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) {
-    const [year, month, day] = dateInput.trim().split('-').map(Number);
-    return new Date(year, month - 1, day);
-  }
-  const parsed = new Date(dateInput);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
+function formatDueLabel(dueDate) {
+  const days = getDaysUntil(dueDate);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return formatDate(dueDate);
 }
 
-function formatTaskDueDate(dateInput) {
-  const date = parseTaskDate(dateInput);
-  if (!date) return { label: 'No due date', full: 'No due date' };
-
-  const today = new Date();
-  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const startOfTarget = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const diffDays = Math.round((startOfTarget - startOfToday) / (1000 * 60 * 60 * 24));
-
-  const full = date.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-
-  if (diffDays === 0) return { label: 'Today', full };
-  if (diffDays === 1) return { label: 'Tomorrow', full };
-
-  const sameYear = date.getFullYear() === today.getFullYear();
-  const label = date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  });
-
-  return { label, full };
-}
-
-function getNormalizedStatus(status, completedFlag) {
-  if (completedFlag === true) {
-    return { key: 'completed', label: 'Completed', isDone: true };
-  }
+function getStatusInfo(status, completed) {
   const value = String(status || '').trim().toLowerCase();
-  if (value === 'completed' || value === 'done') {
+  if (completed === true || value === 'completed' || value === 'done') {
     return { key: 'completed', label: 'Completed', isDone: true };
   }
   if (value === 'in progress' || value === 'in_progress') {
@@ -104,7 +40,7 @@ function getNormalizedStatus(status, completedFlag) {
   return { key: 'todo', label: 'To Do', isDone: false };
 }
 
-function getNormalizedPriority(priority) {
+function getPriorityInfo(priority) {
   const value = String(priority || '').trim().toLowerCase();
   if (value === 'high') return { variant: 'high', label: 'High' };
   if (value === 'low') return { variant: 'low', label: 'Low' };
@@ -123,67 +59,17 @@ export function CourseDetails() {
     updateCourse,
     deleteCourse,
   } = useCoursesContext();
-
-  const {
-    tasks = [],
-    loading: tasksLoading,
-    addTask,
-  } = useTasksContext();
-
-  const [fetchedRecord, setFetchedRecord] = useState({
-    id: null,
-    course: null,
-    error: null,
-  });
+  const { tasks = [], loading: tasksLoading, addTask } = useTasksContext();
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [actionFeedback, setActionFeedback] = useState(null);
 
-  const courseFromContext = useMemo(
+  const course = useMemo(
     () => courses.find((item) => String(item.id) === String(courseId)) || null,
     [courses, courseId]
   );
-
-  useEffect(() => {
-    if (courseFromContext || coursesLoading || !courseId) {
-      return undefined;
-    }
-
-    let cancelled = false;
-
-    coursesApi
-      .getById(courseId)
-      .then((data) => {
-        if (!cancelled) {
-          setFetchedRecord({ id: courseId, course: data || null, error: null });
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setFetchedRecord({
-            id: courseId,
-            course: null,
-            error: err?.message || null,
-          });
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [courseId, courseFromContext, coursesLoading]);
-
-  const fetchedCourse =
-    fetchedRecord.id === courseId ? fetchedRecord.course : null;
-  const singleError =
-    fetchedRecord.id === courseId ? fetchedRecord.error : null;
-  const fetchingSingle =
-    !courseFromContext &&
-    !coursesLoading &&
-    Boolean(courseId) &&
-    fetchedRecord.id !== courseId;
 
   useEffect(() => {
     if (!actionFeedback) return undefined;
@@ -191,72 +77,37 @@ export function CourseDetails() {
     return () => clearTimeout(timer);
   }, [actionFeedback]);
 
-  const course = courseFromContext || fetchedCourse;
-
   const courseTasks = useMemo(() => {
     if (!course) return [];
     return tasks
       .filter((task) => doesTaskBelongToCourse(task, course))
-      .sort((a, b) => {
-        const dateA = parseTaskDate(a.dueDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-        const dateB = parseTaskDate(b.dueDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
-        if (dateA !== dateB) return dateA - dateB;
-        return String(a.title || '').localeCompare(String(b.title || ''));
-      });
+      .sort((a, b) => String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')));
   }, [tasks, course]);
 
   const completedCount = useMemo(
-    () =>
-      courseTasks.filter(
-        (task) => getNormalizedStatus(task.status, task.completed).isDone
-      ).length,
+    () => courseTasks.filter((task) => getStatusInfo(task.status, task.completed).isDone).length,
     [courseTasks]
   );
 
   const defaultTaskForCourse = useMemo(
-    () =>
-      course
-        ? {
-            course: course.code || course.name,
-          }
-        : null,
+    () => (course ? { course: course.code || course.name } : null),
     [course]
   );
 
-  const modalCourses = useMemo(() => {
-    if (!course) return courses;
-    const exists = courses.some((c) => String(c.id) === String(course.id));
-    return exists ? courses : [course, ...courses];
-  }, [courses, course]);
-
   const handleEditCourse = async (payload) => {
-    const updated = await updateCourse(course.id, payload);
-    if (updated) {
-      setFetchedRecord({ id: courseId, course: updated, error: null });
-    }
-    setActionFeedback({
-      type: 'success',
-      message: `"${payload.name}" updated successfully.`,
-    });
+    await updateCourse(course.id, payload);
+    setActionFeedback({ type: 'success', message: `"${payload.name}" updated successfully.` });
   };
 
   const handleAddTaskToCourse = async (payload) => {
-    const matchedCourse =
-      modalCourses.find(
-        (c) => c?.code === payload.course || c?.name === payload.course
-      ) || course;
-
+    const matched = courses.find((c) => c?.code === payload.course || c?.name === payload.course) || course;
     await addTask({
       ...payload,
       courseCode: payload.course,
-      ...(matchedCourse ? { courseId: String(matchedCourse.id) } : {}),
+      courseId: String(matched.id),
       updatedAt: new Date().toISOString(),
     });
-
-    setActionFeedback({
-      type: 'success',
-      message: `"${payload.title}" added to ${course.code || course.name}.`,
-    });
+    setActionFeedback({ type: 'success', message: `"${payload.title}" added to ${course.code || course.name}.` });
   };
 
   const handleConfirmDelete = async () => {
@@ -266,14 +117,11 @@ export function CourseDetails() {
       await deleteCourse(course.id);
       navigate(ROUTES.COURSES);
     } catch (err) {
-      setActionFeedback({
-        type: 'error',
-        message: err?.message || 'Unable to delete course.',
-      });
+      setActionFeedback({ type: 'error', message: err?.message || 'Unable to delete course.' });
     }
   };
 
-  if ((coursesLoading && courses.length === 0) || fetchingSingle) {
+  if (coursesLoading && courses.length === 0) {
     return (
       <section className="cf-course-details-page">
         <SkeletonLoader rows={6} />
@@ -284,7 +132,7 @@ export function CourseDetails() {
   if (coursesError && !course) {
     return (
       <section className="cf-course-details-page">
-        <ErrorState message={coursesError || singleError} onRetry={fetchCourses} />
+        <ErrorState message={coursesError} onRetry={fetchCourses} />
       </section>
     );
   }
@@ -295,26 +143,17 @@ export function CourseDetails() {
         <EmptyState
           title="Course not found"
           description="This course may have been deleted or the link is incorrect."
-          action={
-            <Link to={ROUTES.COURSES} className="btn btn-secondary">
-              Back to Courses
-            </Link>
-          }
+          action={<Link to={ROUTES.COURSES} className="btn btn-secondary">Back to Courses</Link>}
         />
       </section>
     );
   }
 
-  const accentColor = course.color || 'var(--color-primary)';
-  const badgeStyle = getCourseBadgeStyle(course.color);
   const courseCode = course.code?.trim() || 'COURSE';
   const courseName = course.name?.trim() || 'Untitled Course';
 
   return (
-    <section
-      className="cf-course-details-page"
-      aria-labelledby="course-details-heading"
-    >
+    <section className="cf-course-details-page" aria-labelledby="course-details-heading">
       <nav className="cf-course-breadcrumb" aria-label="Breadcrumb">
         <Link to={ROUTES.COURSES}>Courses</Link>
         <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
@@ -323,51 +162,32 @@ export function CourseDetails() {
 
       {actionFeedback ? (
         <div
-          className={`cf-courses-feedback ${
-            actionFeedback.type === 'error' ? 'is-error' : 'is-success'
-          }`}
+          className={`cf-courses-feedback ${actionFeedback.type === 'error' ? 'is-error' : 'is-success'}`}
           role="status"
           aria-live="polite"
         >
           <span className="cf-courses-feedback__text">
-            {actionFeedback.type === 'success' ? (
-              <CheckCircle2 size={16} strokeWidth={2.2} aria-hidden="true" />
-            ) : null}
+            {actionFeedback.type === 'success' ? <CheckCircle2 size={16} strokeWidth={2.2} aria-hidden="true" /> : null}
             <span>{actionFeedback.message}</span>
           </span>
-          <button
-            type="button"
-            className="btn-link"
-            onClick={() => setActionFeedback(null)}
-          >
+          <button type="button" className="btn-link" onClick={() => setActionFeedback(null)}>
             Dismiss
           </button>
         </div>
       ) : null}
 
       <article className="card cf-course-hero">
-        <div
-          className="cf-course-hero__bar"
-          style={{ backgroundColor: accentColor }}
-          aria-hidden="true"
-        />
-
+        <div className="cf-course-hero__bar" style={{ backgroundColor: course.color || 'var(--color-primary)' }} aria-hidden="true" />
         <div className="cf-course-hero__content">
           <div className="cf-course-hero__top">
-            <span className="course-card__code" style={badgeStyle}>
+            <span className="course-card__code" style={getCourseBadgeStyle(course.color)}>
               {courseCode}
             </span>
-
             <div className="cf-course-hero__actions">
-              <button
-                type="button"
-                className="btn btn-secondary cf-course-hero__edit-btn"
-                onClick={() => setEditModalOpen(true)}
-              >
+              <button type="button" className="btn btn-secondary cf-course-hero__edit-btn" onClick={() => setEditModalOpen(true)}>
                 <Pencil size={15} strokeWidth={1.9} aria-hidden="true" />
                 <span>Edit</span>
               </button>
-
               <button
                 type="button"
                 className="btn btn-secondary course-card__icon-btn course-card__icon-btn--danger"
@@ -380,17 +200,10 @@ export function CourseDetails() {
             </div>
           </div>
 
-          <h1 id="course-details-heading" className="cf-course-hero__title">
-            {courseName}
-          </h1>
-
-          <p className="cf-course-hero__instructor">
-            Instructor · {course.instructor?.trim() || 'Not assigned'}
-          </p>
-
+          <h1 id="course-details-heading" className="cf-course-hero__title">{courseName}</h1>
+          <p className="cf-course-hero__instructor">Instructor · {course.instructor?.trim() || 'Not assigned'}</p>
           <p className="cf-course-hero__description">
-            {course.description?.trim() ||
-              'No description provided for this course yet.'}
+            {course.description?.trim() || 'No description provided for this course yet.'}
           </p>
         </div>
       </article>
@@ -400,16 +213,10 @@ export function CourseDetails() {
           <div>
             <h2 className="cf-course-tasks-header__title">Course tasks</h2>
             <p className="cf-course-tasks-header__subtitle">
-              {courseTasks.length} {courseTasks.length === 1 ? 'task' : 'tasks'} ·{' '}
-              {completedCount} completed
+              {courseTasks.length} {courseTasks.length === 1 ? 'task' : 'tasks'} · {completedCount} completed
             </p>
           </div>
-
-          <button
-            type="button"
-            className="cf-courses-create-btn"
-            onClick={() => setTaskModalOpen(true)}
-          >
+          <button type="button" className="cf-courses-create-btn" onClick={() => setTaskModalOpen(true)}>
             <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
             <span>Add task to course</span>
           </button>
@@ -422,11 +229,7 @@ export function CourseDetails() {
             title="No tasks for this course yet"
             description={`Add your first assignment, quiz, or project for ${courseCode}.`}
             action={
-              <button
-                type="button"
-                className="cf-courses-create-btn"
-                onClick={() => setTaskModalOpen(true)}
-              >
+              <button type="button" className="cf-courses-create-btn" onClick={() => setTaskModalOpen(true)}>
                 <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
                 <span>Add task to course</span>
               </button>
@@ -449,62 +252,37 @@ export function CourseDetails() {
                 </thead>
                 <tbody>
                   {courseTasks.map((task) => {
-                    const statusInfo = getNormalizedStatus(
-                      task.status,
-                      task.completed
-                    );
-                    const priorityInfo = getNormalizedPriority(task.priority);
-                    const dueInfo = formatTaskDueDate(task.dueDate);
+                    const statusInfo = getStatusInfo(task.status, task.completed);
+                    const priorityInfo = getPriorityInfo(task.priority);
                     const taskTitle = task.title?.trim() || 'Untitled task';
                     const taskPath = `/tasks/${task.id}`;
 
                     return (
-                      <tr
-                        key={task.id}
-                        className="cf-course-task-row"
-                        onClick={() => navigate(taskPath)}
-                      >
+                      <tr key={task.id} className="cf-course-task-row" onClick={() => navigate(taskPath)}>
                         <td>
                           <Link
                             to={taskPath}
-                            className={`cf-course-task-link${
-                              statusInfo.isDone ? ' is-done' : ''
-                            }`}
+                            className={`cf-course-task-link${statusInfo.isDone ? ' is-done' : ''}`}
                             onClick={(e) => e.stopPropagation()}
                           >
                             {taskTitle}
                           </Link>
                         </td>
-
                         <td>
-                          <span className="cf-course-task-due" title={dueInfo.full}>
-                            <Calendar
-                              size={14}
-                              strokeWidth={1.9}
-                              aria-hidden="true"
-                            />
-                            <span>{dueInfo.label}</span>
+                          <span className="cf-course-task-due" title={formatDate(task.dueDate)}>
+                            <Calendar size={14} strokeWidth={1.9} aria-hidden="true" />
+                            <span>{formatDueLabel(task.dueDate)}</span>
                           </span>
                         </td>
-
                         <td>
-                          <Badge variant={priorityInfo.variant}>
-                            {priorityInfo.label}
-                          </Badge>
+                          <Badge variant={priorityInfo.variant}>{priorityInfo.label}</Badge>
                         </td>
-
                         <td>
-                          <span
-                            className={`cf-course-status-pill cf-course-status-pill--${statusInfo.key}`}
-                          >
-                            <span
-                              className="cf-course-status-pill__dot"
-                              aria-hidden="true"
-                            />
+                          <span className={`cf-course-status-pill cf-course-status-pill--${statusInfo.key}`}>
+                            <span className="cf-course-status-pill__dot" aria-hidden="true" />
                             <span>{statusInfo.label}</span>
                           </span>
                         </td>
-
                         <td className="cf-course-tasks-chevron-col">
                           <Link
                             to={taskPath}
@@ -512,11 +290,7 @@ export function CourseDetails() {
                             aria-label={`View details for "${taskTitle}"`}
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <ChevronRight
-                              size={16}
-                              strokeWidth={2}
-                              aria-hidden="true"
-                            />
+                            <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
                           </Link>
                         </td>
                       </tr>
@@ -539,7 +313,7 @@ export function CourseDetails() {
       <TaskFormModal
         isOpen={taskModalOpen}
         initialTask={defaultTaskForCourse}
-        courses={modalCourses}
+        courses={courses}
         onClose={() => setTaskModalOpen(false)}
         onSubmit={handleAddTaskToCourse}
       />
