@@ -61,9 +61,28 @@ export function Dashboard({ onOpenQuickAdd, onPlanWeek }) {
     )
     .slice(0, 3);
 
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const parseDueDate = (value) => {
+    if (!value) return null;
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+      const [y, m, d] = value.trim().split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return null;
+    parsed.setHours(0, 0, 0, 0);
+    return parsed;
+  };
+
   const upcomingDeadlines = [...enrichedTasks]
-    .filter((t) => !isCompleted(t) && t?.dueDate)
-    .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)))
+    .filter((t) => {
+      if (isCompleted(t) || !t?.dueDate) return false;
+      const due = parseDueDate(t.dueDate);
+      return due !== null && due >= startOfToday;
+    })
+    .sort((a, b) => parseDueDate(a.dueDate) - parseDueDate(b.dueDate))
     .slice(0, 4);
 
   const handleCreateTaskClick = () => {
