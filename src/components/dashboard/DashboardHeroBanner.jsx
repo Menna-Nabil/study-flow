@@ -3,8 +3,8 @@ import { CheckSquare, TrendingUp } from 'lucide-react';
 import { useAppContext } from '../../context';
 
 export function DashboardHeroBanner({
-  completedCount = 3,
-  weeklyPercent = 33,
+  completedCount ,
+  weeklyPercent ,
   heroImageSrc = '/assets/hero-planner.png',
   onCreateTask,
   onPlanWeek,
