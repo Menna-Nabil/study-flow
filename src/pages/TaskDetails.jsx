@@ -1,14 +1,6 @@
-
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-
-import {
-  ConfirmModal,
-  EmptyState,
-  ErrorState,
-  SkeletonLoader,
-} from '../components/common';
-
+import { ConfirmModal, EmptyState, ErrorState, SkeletonLoader} from '../components/common';
 import { useCoursesContext, useTasksContext } from '../context';
 import { ROUTES } from '../utils';
 import { TaskDetailsHeader } from '../components/tasks/TaskDetailsHeader';
@@ -16,7 +8,6 @@ import { TaskDescription } from '../components/tasks/TaskDescription';
 import { TaskSubtasks } from '../components/tasks/TaskSubtasks';
 import { TaskNotes } from '../components/tasks/TaskNotes';
 import { TaskDetailsSidebar } from '../components/tasks/TaskDetailsSidebar';
-
 
 /* ---------- helpers ---------- */
 
@@ -129,54 +120,29 @@ function getDueLabel(dueDate, status) {
   return null;
 }
 
-
 /* ---------- page ---------- */
 
 export function TaskDetails() {
   const { taskId } = useParams();
   const navigate = useNavigate();
-
-  const {
-    tasks = [],
-    loading,
-    error,
-    fetchTasks,
-    updateTask,
-    deleteTask,
-  } = useTasksContext();
-
+  const { tasks = [], loading,  error, fetchTasks, updateTask,  deleteTask,} = useTasksContext();
   const { courses = [] } = useCoursesContext();
-
-  const task = useMemo(
-    () => tasks.find(
-      (t) => String(t.id) === String(taskId)
-    ),
-    [tasks, taskId]
-  );
-
+  const task = useMemo( () => tasks.find((t) => String(t.id) === String(taskId)), [tasks, taskId]);
   const [editing, setEditing] = useState(false);
-
-  const [draft, setDraft] = useState({
-    title: '',
-    description: '',
-    submissionNote: '',
-  });
-
+  const [draft, setDraft] = useState({  title: '',   description: '', submissionNote: '',  });
   const [notes, setNotes] = useState('');
   const [newSubtask, setNewSubtask] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [prevStatus, setPrevStatus] = useState('To Do');
 
-
   // Reset local fields when a different task is opened
 
-  useEffect(() => {
+  useEffect(() => {  
     setEditing(false);
     setNewSubtask('');
     setNotes(task?.notes || '');
 
   }, [taskId, task?.id]);
-
 
   // Course options
 
